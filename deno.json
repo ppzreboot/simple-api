@@ -1,11 +1,13 @@
 {
 	"name": "@ppz/simple-api",
-	"version": "1.0.7",
+	"version": "1.1.1",
 	"license": "Unlicense",
 	"exports": {
-		".": "./lib/zz.ts"
+		".": "./lib/zz.ts",
+		"./cors": "./lib/cors/zz.ts"
 	},
 	"imports": {
+		"@std/assert": "jsr:@std/assert@^1.0.19",
 		"zod": "npm:zod@^4.6.7"
 	}
 }
