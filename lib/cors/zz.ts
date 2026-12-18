@@ -1,6 +1,7 @@
 import { assert } from '@std/assert'
 import { bad_request, unknown_error } from '../error.ts'
 import type { HttpRoute, HttpMethod } from '../type.ts'
+import { make_route_match } from '../_util.ts'
 
 type AllowOrigins = 'any' | string[]
 
@@ -61,78 +62,84 @@ function with_cors(routes: HttpRoute[], opts: CorsOpts): HttpRoute[] {
 		path2methods.set(path, methods)
 	}
 	for (const [path, methods] of path2methods) {
-		new_route_list.push(['OPTIONS', path, ({ req, log }) => {
-			const origin = req.headers.get('origin')
-			if (origin === null) {
-				log.error('[CORS - No Origin Header]')
-				return bad_request()
-			}
-			if (!origin_allowed(origin.toLowerCase())) {
-				log.error('[CORS - Origin Not Allowed]', origin)
-				return bad_request()
-			}
+		new_route_list.push(['OPTIONS', path,
+			({ req, log }) => {
+				const origin = req.headers.get('origin')
+				if (origin === null) {
+					log.error('[CORS - No Origin Header]')
+					return bad_request()
+				}
+				if (!origin_allowed(origin.toLowerCase())) {
+					log.error('[CORS - Origin Not Allowed]', origin)
+					return bad_request()
+				}
 
-			const headers = new Headers({
-				Vary: 'Origin',
-				'Access-Control-Allow-Origin': origin,
-				'Access-Control-Allow-Methods': methods.join(','),
-			})
-			if (opts.allow_credentials)
-				headers.set('Access-Control-Allow-Credentials', 'true')
-			if (max_age !== undefined)
-				headers.set('Access-Control-Max-Age', max_age.toString())
-			if (opts['Access-Control-Allow-Headers'] !== undefined)
-				headers.set('Access-Control-Allow-Headers', opts['Access-Control-Allow-Headers'])
-			if (opts['Access-Control-Expose-Headers'] !== undefined)
-				headers.set('Access-Control-Expose-Headers', opts['Access-Control-Expose-Headers'])
-			return new Response(null, {
-				status: 204,
-				headers,
-			})
-		}])
+				const headers = new Headers({
+					Vary: 'Origin',
+					'Access-Control-Allow-Origin': origin,
+					'Access-Control-Allow-Methods': methods.join(','),
+				})
+				if (opts.allow_credentials)
+					headers.set('Access-Control-Allow-Credentials', 'true')
+				if (max_age !== undefined)
+					headers.set('Access-Control-Max-Age', max_age.toString())
+				if (opts['Access-Control-Allow-Headers'] !== undefined)
+					headers.set('Access-Control-Allow-Headers', opts['Access-Control-Allow-Headers'])
+				if (opts['Access-Control-Expose-Headers'] !== undefined)
+					headers.set('Access-Control-Expose-Headers', opts['Access-Control-Expose-Headers'])
+				return new Response(null, {
+					status: 204,
+					headers,
+				})
+			},
+			make_route_match('OPTIONS', path),
+		])
 	}
 
 	// 2. real request
-	for (const [method, path, handler] of routes) {
+	for (const [method, path, handler, match] of routes) {
 		assert(method !== 'OPTIONS', 'OPTIONS method is not allowed to be wrapped with CORS')
-		new_route_list.push([method, path, async ctx => {
-			const origin = ctx.req.headers.get('origin')
-			if (origin === null) // 无 Origin, 不跨域
-				return handler(ctx)
-			const lower_origin = origin.toLowerCase()
-			if (lower_origin === ctx.url.origin // 同源, 不跨域
-				|| !origin_allowed(lower_origin) // 未允许的 Origin，不跨域（如 nginx 反向代理）
-			)
-				return handler(ctx)
+		new_route_list.push([method, path,
+			async ctx => {
+				const origin = ctx.req.headers.get('origin')
+				if (origin === null) // 无 Origin, 不跨域
+					return handler(ctx)
+				const lower_origin = origin.toLowerCase()
+				if (lower_origin === ctx.url.origin // 同源, 不跨域
+					|| !origin_allowed(lower_origin) // 未允许的 Origin，不跨域（如 nginx 反向代理）
+				)
+					return handler(ctx)
 
-			let resp: Response
-			try {
-				resp = await handler(ctx)
-			} catch (err) {
-				if (err instanceof Response)
-					resp = err
-				else {
-					ctx.log.error('[HTTP - Unexpected Error]', err)
-					resp = unknown_error()
+				let resp: Response
+				try {
+					resp = await handler(ctx)
+				} catch (err) {
+					if (err instanceof Response)
+						resp = err
+					else {
+						ctx.log.error('[HTTP - Unexpected Error]', err)
+						resp = unknown_error()
+					}
 				}
-			}
-			const headers = resp.headers
-			headers.set('Access-Control-Allow-Origin', origin)
-			if (opts.allow_credentials)
-				headers.set('Access-Control-Allow-Credentials', 'true')
-			if (opts['Access-Control-Expose-Headers'] !== undefined)
-				headers.set('Access-Control-Expose-Headers', opts['Access-Control-Expose-Headers'])
-			const vary_from_real_handler = headers.get('Vary')
-			if (vary_from_real_handler === null)
-				headers.set('Vary', 'Origin')
-			else {
-				const varies = vary_from_real_handler.split(',').map(v => v.trim().toLowerCase())
-				if (!varies.includes('origin'))
-					headers.set('Vary', vary_from_real_handler + ',Origin')
-			}
+				const headers = resp.headers
+				headers.set('Access-Control-Allow-Origin', origin)
+				if (opts.allow_credentials)
+					headers.set('Access-Control-Allow-Credentials', 'true')
+				if (opts['Access-Control-Expose-Headers'] !== undefined)
+					headers.set('Access-Control-Expose-Headers', opts['Access-Control-Expose-Headers'])
+				const vary_from_real_handler = headers.get('Vary')
+				if (vary_from_real_handler === null)
+					headers.set('Vary', 'Origin')
+				else {
+					const varies = vary_from_real_handler.split(',').map(v => v.trim().toLowerCase())
+					if (!varies.includes('origin'))
+						headers.set('Vary', vary_from_real_handler + ',Origin')
+				}
 
-			return resp
-		}])
+				return resp
+			},
+			match,
+		])
 	}
 
 	return new_route_list

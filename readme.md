@@ -101,5 +101,4 @@ const hello_route = http_route('GET', '/hello', ctx => {
 	+ 响应码方面，除非有非常合适的，如 session token 过期，一般统统响应 200。
 
 ## TODO
-+ 利用 `URLPattern` 做 path param 支持
 + cookie

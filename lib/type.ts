@@ -11,9 +11,13 @@ type HttpResponse = Response | Promise<Response>
 export
 type RawHttpHandler = (req: Request) => Promise<Response>
 
+/** 路由匹配函数。 */
+export
+type RouteMatch = (ctx: HttpCTX) => boolean
+
 /** 一条 http 路由。 */
 export
-type HttpRoute = [HttpMethod, string, HttpHandler]
+type HttpRoute = [HttpMethod, string, HttpHandler, RouteMatch]
 
 export
 type _log = (...items: unknown[]) => void
@@ -47,6 +51,8 @@ interface HttpCTX {
 	parse_query: <Q>(schema: z.ZodType<Q>) => Q
 	/** 解析 body 里的 json，只能读一次。 */
 	parse_json: <J>(schema: z.ZodType<J>) => Promise<J>
+	/** 解析 path 里的参数。初创 http_route 时，如果“路径里包含参数”，则把“解析函数”添加到 HttpCTX。 */
+	parse_path?: <P>(schema: z.ZodType<P>) => P
 }
 
 export

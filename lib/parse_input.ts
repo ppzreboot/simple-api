@@ -8,7 +8,7 @@ const parse_query = (url: URL, log: Logger) =>
 	<Q>(schema: z.ZodType<Q>): Q => {
 		const result = schema.safeParse(url.searchParams)
 		if (!result.success) {
-			log.error('[Failed to parse query]', result.error)
+			log.error('[Failed to parse query]', url.search)
 			throw bad_request()
 		}
 		return result.data

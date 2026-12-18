@@ -1,7 +1,9 @@
 import type { HttpMethod, HttpHandler, HttpRoute } from './type.ts'
+import { make_route_match } from './_util.ts'
 
 /**
  * 创建一个 HTTP 路由。
+ * 如果“路径里包含参数”，则把“解析函数”添加到 HttpCTX。
  * 可充当另类“中间件”。
  * 
  * @example 全局 middleware
@@ -34,4 +36,4 @@ import type { HttpMethod, HttpHandler, HttpRoute } from './type.ts'
  */
 export
 const http_route = (method: HttpMethod, path: string, handler: HttpHandler): HttpRoute =>
-	[method, path, handler]
+	[method, path, handler, make_route_match(method, path)]

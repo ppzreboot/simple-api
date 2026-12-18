@@ -14,7 +14,7 @@ export
 function simple_serve(opts: HttpServerOpts): RawHttpHandler {
 	// 初始化 opts
 	const log = opts.logger ?? default_logger
-	const routes: HttpRoute[] = opts.routes.map(r => [r[0], r[1], r[2]])
+	const routes: HttpRoute[] = opts.routes.map(r => [r[0], r[1], r[2], r[3]])
 	log.info('serving routes:',
 		routes
 			.map(r => `\n[API] ${r[0]} ${r[1]}`)
@@ -77,10 +77,8 @@ async function handle_http(job: {
 }
 
 function router(routes: HttpRoute[], ctx: HttpCTX): HttpRoute | null {
-	for (const r of routes) {
-		const [method, path] = r
-		if (method === ctx.req.method && path === ctx.url.pathname)
+	for (const r of routes)
+		if (r[3](ctx))
 			return r
-	}
 	return null
 }
