@@ -52,7 +52,7 @@ interface HttpCTX {
 	/** 解析 body 里的 json，只能读一次。 */
 	parse_json: <J>(schema: z.ZodType<J>) => Promise<J>
 	/** 解析 path 里的参数。初创 http_route 时，如果“路径里包含参数”，则把“解析函数”添加到 HttpCTX。 */
-	parse_path?: <P>(schema: z.ZodType<P>) => P
+	parse_path: <P>(schema: z.ZodType<P>) => P
 }
 
 export

@@ -1,6 +1,7 @@
 import { not_found, unknown_error } from './error.ts'
 import type { HttpCTX, RawHttpHandler, HttpRoute, HttpServerOpts, Logger } from './type.ts'
 import { parse_json, parse_query } from './parse_input.ts'
+import type { z } from 'zod'
 
 const default_logger: Logger = {
 	debug: (...items: unknown[]) => console.debug('[DEBUG]', ...items),
@@ -35,6 +36,10 @@ const prefix_log = (log: Logger, req: Request, url: URL): Logger => ({
 	error: (...items: unknown[]) => log.error(`[${req.method} ${url.pathname}]`, ...items),
 })
 
+function default_parse_path<P>(_: z.ZodType<P>): P {
+	throw new Error('This route does not have path parameters')
+}
+
 async function handle_http(job: {
 	log: Logger
 	req: Request
@@ -49,6 +54,7 @@ async function handle_http(job: {
 		req,
 		parse_query: parse_query(url, log),
 		parse_json: parse_json(req, log),
+		parse_path: default_parse_path,
 	}
 
 	log.info('[New HTTP Request]')
