@@ -1,7 +1,7 @@
 import { assert } from '@std/assert'
-import { bad_request, unknown_error } from '../error.ts'
-import type { HttpRoute, HttpMethod } from '../type.ts'
-import { make_route_match } from '../_util.ts'
+import { bad_request, unknown_error } from '../../error.ts'
+import type { HttpRoute, HttpMethod } from '../../type.ts'
+import { make_route_match } from '../../_util.ts'
 
 type AllowOrigins = 'any' | string[]
 

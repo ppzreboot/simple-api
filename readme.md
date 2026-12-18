@@ -99,6 +99,3 @@ const hello_route = http_route('GET', '/hello', ctx => {
 	+ 如“session token 失效”、“改名时，重名”、“支付时，余额不足”。
 	+ 这种错误的特点是：代码本身没问题，但开发者要尽量提供友好的 UI/UX 让用户知晓。
 	+ 响应码方面，除非有非常合适的，如 session token 过期，一般统统响应 200。
-
-## TODO
-+ cookie
